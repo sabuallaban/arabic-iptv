@@ -36,6 +36,13 @@ jobs:
                   qualities = list(streams.keys())
                   if qualities:
                       print(f"{name}: OK — qualities detected: {', '.join(qualities)}")
+                      from urllib.parse import urlparse
+                      stream = streams.get("1080p") or streams.get("best") or next(iter(streams.values()))
+                      stream_url = stream.to_url()
+                      parsed = urlparse(stream_url)
+                      print(f"{name}: selected stream host: {parsed.hostname or 'unknown'}")
+                      if parsed.scheme != "https":
+                          print(f"{name}: WARNING — selected stream is not HTTPS")
                   else:
                       print(f"{name}: NO STREAMS DETECTED")
                       failed = True
