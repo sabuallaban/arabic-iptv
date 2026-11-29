@@ -1,0 +1,48 @@
+name: Check Saudi Aloula live streams
+
+on:
+  push:
+    paths:
+      - ".github/workflows/check-aloula.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install Streamlink
+        run: python -m pip install --disable-pip-version-check streamlink
+      - name: Check official channel pages
+        shell: bash
+        run: |
+          python - <<'PY'
+          from streamlink import Streamlink
+
+          pages = {
+              "Saudi Quran": "https://www.aloula.sa/en/live/quran",
+              "Saudi Sunnah": "https://www.aloula.sa/en/live/sunna",
+          }
+
+          session = Streamlink()
+          failed = False
+
+          for name, url in pages.items():
+              try:
+                  streams = session.streams(url)
+                  qualities = list(streams.keys())
+                  if qualities:
+                      print(f"{name}: OK — qualities detected: {', '.join(qualities)}")
+                  else:
+                      print(f"{name}: NO STREAMS DETECTED")
+                      failed = True
+              except Exception as exc:
+                  print(f"{name}: ERROR — {type(exc).__name__}: {exc}")
+                  failed = True
+
+          if failed:
+              raise SystemExit(1)
+          PY
