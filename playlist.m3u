@@ -10,14 +10,6 @@ https://live.kwikmotion.com/syriatv02live/syriatv02.smil/playlist.m3u8
 https://live.kwikmotion.com/syriatvlive/syriatv.smil/playlist_dvr.m3u8
 #EXTINF:-1 tvg-id="HalabTodayTV.sy@SD" group-title="🇸🇾 سوريا",حلب اليوم
 https://halabtoday-live.lg.mncdn.com/halabtoday/livestream/playlist.m3u8
-#EXTINF:-1 tvg-id="RojavaTV.sy@SD" group-title="🇸🇾 سوريا",روجافا TV
-https://hlspackager.akamaized.net/live/DB/ROJAVA_HD/HLS/ROJAVA_HD.m3u8
-#EXTINF:-1 tvg-id="RonahiTV.sy@SD" group-title="🇸🇾 سوريا",روناهي TV
-https://hlspackager.akamaized.net/live/DB/RONAHI_TV/HLS/RONAHI_TV.m3u8
-#EXTINF:-1 tvg-id="WelatTV.sy@HD" group-title="🇸🇾 سوريا",ولات TV
-https://stream.badinan.xyz/welat/tv/playlist.m3u8
-#EXTINF:-1 tvg-id="Prime.sy@HD" group-title="🇸🇾 سوريا",برايم
-https://cdn.bestream.io/prime/prime.m3u8
 
 # 🇸🇦 SAUDI ARABIA — السعودية
 #EXTINF:-1 tvg-id="AlQuranAlKareemTV.sa@HD" group-title="🇸🇦 السعودية | دينية",قناة القرآن الكريم السعودية (مكة المكرمة) - جودة عالية
