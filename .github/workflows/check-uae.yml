@@ -12,43 +12,72 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Probe existing HLS playlist URLs
+      - name: Test HLS playlists and first media segment
         run: |
           python - <<'PY'
           import urllib.request
-          from urllib.parse import urlparse
+          from urllib.parse import urljoin, urlparse
 
           streams = {
+              "Abu Dhabi TV": "https://admdn2ta.cdn.mangomolo.com/adtv/smil:adtv.stream.smil/chunklist.m3u8",
+              "Emirates": "https://admn-live-cdn-lb.starzplayarabia.com/out/v1/admn_tv_enc/alamara_tv/alamara_tv_hls_nd/index.m3u8",
+              "Dubai TV": "https://dmieigthvllta.cdn.mgmlcdn.com/dubaitv/smil:dubaitv.stream.smil/chunklist.m3u8",
+              "Dubai One": "https://dminnvllta.cdn.mgmlcdn.com/dubaione/smil:dubaione.stream.smil/chunklist.m3u8",
+              "Dubai Zaman": "https://dmiffthftl.cdn.mangomolo.com/dubaizaman/smil:dubaizaman.stream.smil/chunklist.m3u8",
+              "Noor Dubai": "https://dmiffthftl.cdn.mangomolo.com/noordubaitv/smil:noordubaitv.smil/chunklist.m3u8",
               "Fujairah": "https://live.kwikmotion.com/fujairahlive/fujairah.smil/playlist.m3u8",
+              "National Geographic Abu Dhabi": "https://admdn2.cdn.mangomolo.com/nagtv/smil:nagtv.stream.smil/playlist.m3u8",
               "Binoona": "https://vo-live-media.cdb.cdn.orange.com/Content/Channel/Baynounah/HLS/index.m3u8",
               "Al Dhafra": "https://rtmp-live-ingest-eu-west-3-universe-dacast-com.akamaized.net/transmuxv1/streams/dbb8ac05-a020-784c-3a95-6ed027941532.m3u8",
-              "Sama Dubai": "https://dmieigthvllta.cdn.mgmlcdn.com/samadubaiht/smil:samadubai.stream.smil/chunklist.m3u8",
+              "Majid": "https://vo-live-media.cdb.cdn.orange.com/Content/Channel/MajidChildrenChannel/HLS/index.m3u8",
+              "Dubai Sports 1": "https://dmidspta.cdn.mgmlcdn.com/dubaisports/smil:dubaisports.stream.smil/chunklist.m3u8",
+              "Dubai Racing 2": "https://dmithrvllta.cdn.mgmlcdn.com/dubairacing/smil:dubairacing.smil/chunklist.m3u8",
+              "Abu Dhabi Sports 1": "https://vo-live.cdb.cdn.orange.com/Content/Channel/AbuDhabiSportsChannel1/HLS/index.m3u8",
+              "Abu Dhabi Sports 2": "https://vo-live.cdb.cdn.orange.com/Content/Channel/AbuDhabiSportsChannel2/HLS/index.m3u8",
           }
 
-          failed = False
-          for name, url in streams.items():
-              req = urllib.request.Request(url, headers={
-                  "User-Agent": "Mozilla/5.0",
-                  "Accept": "*/*",
-                  "Accept-Encoding": "identity",
-              })
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as response:
-                      body = response.read(65536)
-                      text = body.decode("utf-8", "replace")
-                      valid = response.status == 200 and "#EXTM3U" in text[:4096]
-                      print(f"{name}: {'OK' if valid else 'NOT A VALID HLS PLAYLIST'} — HTTP {response.status} — host {urlparse(response.url).hostname}")
-                      if not valid:
-                          print(f"{name}: response preview: {text[:180]!r}")
-                          failed = True
-                      else:
-                          print(f"{name}: playlist header: {text[:250].replace(chr(10), ' | ')}")
-              except Exception as exc:
-                  print(f"{name}: ERROR — {type(exc).__name__}: {exc}")
-                  failed = True
+          headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*", "Accept-Encoding": "identity"}
 
+          def get(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=18) as r:
+                  return r.status, r.read(65536), r.headers.get("Content-Type", "")
+
+          failed = 0
+          for name, url in streams.items():
+              try:
+                  status, body, ctype = get(url)
+                  text = body.decode("utf-8", "replace")
+                  if status != 200 or "#EXTM3U" not in text[:4096]:
+                      print(f"FAIL PLAYLIST | {name} | HTTP {status} | {ctype}")
+                      failed += 1
+                      continue
+                  lines = [x.strip() for x in text.splitlines() if x.strip()]
+                  media = None
+                  for i, line in enumerate(lines[:-1]):
+                      if line.startswith("#EXT-X-STREAM-INF"):
+                          media = lines[i+1]
+                          break
+                  if media is None:
+                      media = next((x for x in lines if not x.startswith("#")), None)
+                  if not media:
+                      print(f"PLAYLIST ONLY | {name} | no media URI found")
+                      failed += 1
+                      continue
+                  segment_url = urljoin(url, media)
+                  seg_status, seg_body, seg_type = get(segment_url)
+                  if seg_status == 200 and len(seg_body) > 100:
+                      print(f"PASS PLAYLIST+SEGMENT | {name} | playlist HTTP {status} | segment HTTP {seg_status} | {len(seg_body)} bytes | {seg_type}")
+                  else:
+                      print(f"FAIL SEGMENT | {name} | HTTP {seg_status} | {len(seg_body)} bytes | {seg_type}")
+                      failed += 1
+              except Exception as exc:
+                  print(f"FAIL | {name} | {type(exc).__name__}: {exc}")
+                  failed += 1
+
+          print(f"\nRESULT: {len(streams)-failed}/{len(streams)} passed playlist+segment probe")
           if failed:
               raise SystemExit(1)
           PY
