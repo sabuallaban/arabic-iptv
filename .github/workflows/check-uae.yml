@@ -1,0 +1,54 @@
+name: Check UAE channel streams
+
+on:
+  push:
+    paths:
+      - ".github/workflows/check-uae.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe existing HLS playlist URLs
+        run: |
+          python - <<'PY'
+          import urllib.request
+          from urllib.parse import urlparse
+
+          streams = {
+              "Fujairah": "https://live.kwikmotion.com/fujairahlive/fujairah.smil/playlist.m3u8",
+              "Binoona": "https://vo-live-media.cdb.cdn.orange.com/Content/Channel/Baynounah/HLS/index.m3u8",
+              "Al Dhafra": "https://rtmp-live-ingest-eu-west-3-universe-dacast-com.akamaized.net/transmuxv1/streams/dbb8ac05-a020-784c-3a95-6ed027941532.m3u8",
+              "Sama Dubai": "https://dmieigthvllta.cdn.mgmlcdn.com/samadubaiht/smil:samadubai.stream.smil/chunklist.m3u8",
+          }
+
+          failed = False
+          for name, url in streams.items():
+              req = urllib.request.Request(url, headers={
+                  "User-Agent": "Mozilla/5.0",
+                  "Accept": "*/*",
+                  "Accept-Encoding": "identity",
+              })
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      body = response.read(65536)
+                      text = body.decode("utf-8", "replace")
+                      valid = response.status == 200 and "#EXTM3U" in text[:4096]
+                      print(f"{name}: {'OK' if valid else 'NOT A VALID HLS PLAYLIST'} — HTTP {response.status} — host {urlparse(response.url).hostname}")
+                      if not valid:
+                          print(f"{name}: response preview: {text[:180]!r}")
+                          failed = True
+                      else:
+                          print(f"{name}: playlist header: {text[:250].replace(chr(10), ' | ')}")
+              except Exception as exc:
+                  print(f"{name}: ERROR — {type(exc).__name__}: {exc}")
+                  failed = True
+
+          if failed:
+              raise SystemExit(1)
+          PY
