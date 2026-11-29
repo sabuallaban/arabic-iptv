@@ -21,7 +21,7 @@ https://cdn.bestream.io/prime/prime.m3u8
 
 # 🇸🇦 SAUDI ARABIA — السعودية
 #EXTINF:-1 tvg-id="AlQuranAlKareemTV.sa@HD" group-title="🇸🇦 السعودية | دينية",قناة القرآن الكريم السعودية (مكة المكرمة)
-https://saudi-aloula-iptv.s-abuallaban.workers.dev/quran
+https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8
 #EXTINF:-1 tvg-id="AlSunnahAlNabawiyahTV.sa@HD" group-title="🇸🇦 السعودية | دينية",قناة السنة النبوية (المدينة المنورة)
 https://saudi-aloula-iptv.s-abuallaban.workers.dev/sunna
 #EXTINF:-1 tvg-id="AlQuranAlKareemTV.sa@SD" group-title="🇸🇦 السعودية | دينية",قناة القرآن الكريم السعودية (سيرفر احتياطي 360p)
