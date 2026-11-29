@@ -28,6 +28,8 @@ jobs:
           }
 
           session = Streamlink()
+          # Avoid a malformed gzip response observed on the Quran CDN path.
+          session.http.headers.update({"Accept-Encoding": "identity"})
           failed = False
 
           for name, url in pages.items():
